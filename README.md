@@ -33,7 +33,7 @@ A full-stack Next.js application that generates personalized travel itineraries 
 - **NextAuth.js** (authentication)
 
 ### AI & APIs
-- **Anthropic Claude API** (itinerary generation)
+- **GROQ API** (itinerary generation)
 - **Google Places API** (location search)
 - **@react-pdf/renderer** (PDF generation)
 
