@@ -13,9 +13,6 @@
 # production
 /build
 
-# local output mounts
-/mnt/
-
 # misc
 .DS_Store
 *.pem
@@ -28,19 +25,13 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
-.env.*
-!.env.example
 
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
-!next-env.d.ts
+next-env.d.ts
 
 # prisma
 prisma/migrations/
-
-# Cursor/VSCode
-.vscode/
-.cursor/

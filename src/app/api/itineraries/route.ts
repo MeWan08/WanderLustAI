@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
         budget: Number(budget),
         purpose: String(purpose),
         companions: String(companions),
-        itineraryData,
+        itineraryData: JSON.stringify(itineraryData),
       },
       select: { id: true },
     })

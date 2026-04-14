@@ -37,7 +37,12 @@ export async function GET(
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
-    return NextResponse.json({ itinerary })
+    return NextResponse.json({
+      itinerary: {
+        ...itinerary,
+        itineraryData: JSON.parse(itinerary.itineraryData),
+      }
+    })
   } catch (error) {
     console.error('Error fetching itinerary:', error)
     return NextResponse.json({ error: 'Failed to fetch itinerary' }, { status: 500 })

@@ -1,124 +1,129 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
-import { pdf, Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
 import { ItineraryData, ItineraryRequest } from '@/types'
 
-export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
+// Build a clean HTML document for the itinerary PDF
+function buildItineraryHTML(itinerary: ItineraryData, request: ItineraryRequest): string {
+  const daysHTML = itinerary.days
+    .map(
+      (day) => `
+    <div style="page-break-inside: avoid; margin-bottom: 24px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; background: #fafbfc;">
+      <h2 style="margin: 0 0 4px 0; color: #1e293b; font-size: 18px;">Day ${day.day}: ${day.title}</h2>
+      <p style="margin: 0 0 16px 0; color: #64748b; font-size: 13px;">Estimated Cost: ₹${day.totalCost.toLocaleString('en-IN')}</p>
+      ${day.activities
+        .map(
+          (act) => `
+        <div style="margin-bottom: 14px; padding: 12px; background: white; border-radius: 8px; border-left: 4px solid #6366f1;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <strong style="color: #1e293b; font-size: 14px;">${act.name}</strong>
+            <span style="color: #6366f1; font-size: 13px; font-weight: 600;">₹${act.estimatedCost.toLocaleString('en-IN')}</span>
+          </div>
+          <p style="margin: 2px 0; color: #64748b; font-size: 12px;">🕐 ${act.time} &nbsp;|&nbsp; 📍 ${act.location}</p>
+          <p style="margin: 4px 0 0 0; color: #475569; font-size: 13px;">${act.description}</p>
+        </div>`
+        )
+        .join('')}
+    </div>`
+    )
+    .join('')
 
-const styles = StyleSheet.create({
-  page: { padding: 24, fontSize: 11, fontFamily: 'Helvetica' },
-  title: { fontSize: 20, marginBottom: 8 },
-  subtitle: { fontSize: 12, marginBottom: 16, color: '#444' },
-  section: { marginBottom: 12 },
-  h2: { fontSize: 14, marginBottom: 6 },
-  row: { marginBottom: 4 },
-  small: { fontSize: 10, color: '#555' },
-  dayCard: { border: '1px solid #ddd', padding: 10, borderRadius: 6, marginBottom: 10 },
-  activity: { marginBottom: 6 },
-  activityTitle: { fontSize: 11, fontWeight: 700 },
-})
+  const accommodationHTML = itinerary.accommodation
+    ? `
+    <div style="margin-bottom: 24px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; background: #fafbfc;">
+      <h2 style="margin: 0 0 12px 0; color: #1e293b; font-size: 16px;">🏨 Recommended Accommodation</h2>
+      <p style="margin: 0; color: #1e293b; font-weight: 600;">${itinerary.accommodation.name}</p>
+      <p style="margin: 2px 0; color: #64748b; font-size: 13px;">📍 ${itinerary.accommodation.location}</p>
+      <p style="margin: 2px 0; color: #6366f1; font-weight: 600;">₹${itinerary.accommodation.pricePerNight.toLocaleString('en-IN')} per night</p>
+    </div>`
+    : ''
 
-function ItineraryPdf({ itinerary, request }: { itinerary: ItineraryData; request: ItineraryRequest }) {
-  return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>Wanderlust AI Itinerary</Text>
-        <Text style={styles.subtitle}>
-          {request.location} • {request.duration} days • Budget ₹{Number(request.budget).toLocaleString('en-IN')}
-        </Text>
+  const transportHTML = itinerary.transportation
+    ? `
+    <div style="margin-bottom: 24px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; background: #fafbfc;">
+      <h2 style="margin: 0 0 12px 0; color: #1e293b; font-size: 16px;">🚗 Transportation</h2>
+      <p style="margin: 0; color: #1e293b; font-weight: 600;">${itinerary.transportation.type}</p>
+      <p style="margin: 2px 0; color: #6366f1; font-weight: 600;">Estimated: ₹${itinerary.transportation.estimatedCost.toLocaleString('en-IN')}</p>
+    </div>`
+    : ''
 
-        <View style={styles.section}>
-          <Text style={styles.h2}>Summary</Text>
-          <Text>{itinerary.summary}</Text>
-        </View>
+  const tipsHTML = itinerary.tips
+    .map((tip) => `<li style="margin-bottom: 6px; color: #475569; font-size: 13px;">${tip}</li>`)
+    .join('')
 
-        <View style={styles.section}>
-          <Text style={styles.h2}>Trip details</Text>
-          <Text style={styles.row}>Purpose: {request.purpose}</Text>
-          <Text style={styles.row}>Traveling with: {request.companions}</Text>
-          <Text style={styles.row}>
-            Total estimated cost: ₹{Number(itinerary.totalEstimatedCost).toLocaleString('en-IN')}
-          </Text>
-        </View>
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 40px;
+      color: #1e293b;
+      background: white;
+    }
+  </style>
+</head>
+<body>
+  <div style="text-align: center; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 2px solid #6366f1;">
+    <h1 style="margin: 0 0 8px 0; color: #6366f1; font-size: 28px;">✈️ Your Travel Itinerary</h1>
+    <p style="margin: 0; color: #64748b; font-size: 16px;">${request.location}</p>
+    <div style="margin-top: 12px; display: flex; justify-content: center; gap: 24px; color: #64748b; font-size: 13px;">
+      <span>📅 ${request.duration} days</span>
+      <span>👥 ${request.groupSize} ${request.groupSize === 1 ? 'person' : 'people'}</span>
+      <span>💰 ₹${request.budget.toLocaleString('en-IN')}</span>
+      <span>🎯 ${request.tripType}</span>
+    </div>
+    ${request.cityPreference ? `<p style="margin: 8px 0 0 0; color: #64748b; font-size: 13px;">📍 Preferred Area: ${request.cityPreference}</p>` : ''}
+  </div>
 
-        <View style={styles.section}>
-          <Text style={styles.h2}>Day-by-day plan</Text>
-          {itinerary.days.map((day) => (
-            <View key={day.day} style={styles.dayCard}>
-              <Text style={styles.activityTitle}>
-                Day {day.day}: {day.title}
-              </Text>
-              <Text style={styles.small}>
-                Estimated day cost: ₹{Number(day.totalCost).toLocaleString('en-IN')}
-              </Text>
-              <View style={{ marginTop: 6 }}>
-                {day.activities.map((a, idx) => (
-                  <View key={idx} style={styles.activity}>
-                    <Text style={styles.activityTitle}>
-                      {a.time} — {a.name}
-                    </Text>
-                    <Text>{a.description}</Text>
-                    <Text style={styles.small}>
-                      Location: {a.location} • Cost: ₹{Number(a.estimatedCost).toLocaleString('en-IN')}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ))}
-        </View>
+  <div style="margin-bottom: 24px; padding: 16px 20px; background: linear-gradient(135deg, #eef2ff, #e0e7ff); border-radius: 12px;">
+    <p style="margin: 0; color: #475569; font-size: 14px; line-height: 1.6;">${itinerary.summary}</p>
+    <p style="margin: 12px 0 0 0; font-size: 20px; font-weight: 700; color: #6366f1;">Total Budget: ₹${itinerary.totalEstimatedCost.toLocaleString('en-IN')}</p>
+  </div>
 
-        {itinerary.tips?.length ? (
-          <View style={styles.section}>
-            <Text style={styles.h2}>Travel tips</Text>
-            {itinerary.tips.map((t, i) => (
-              <Text key={i} style={styles.row}>
-                • {t}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-      </Page>
-    </Document>
-  )
+  ${daysHTML}
+  
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    ${accommodationHTML}
+    ${transportHTML}
+  </div>
+
+  <div style="margin-bottom: 24px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; background: #fafbfc;">
+    <h2 style="margin: 0 0 12px 0; color: #1e293b; font-size: 16px;">💡 Travel Tips</h2>
+    <ul style="margin: 0; padding-left: 20px;">${tipsHTML}</ul>
+  </div>
+
+  <div style="text-align: center; padding-top: 16px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 11px;">
+    <p>Generated by Wanderlust AI Travel Planner</p>
+  </div>
+</body>
+</html>`
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
-    
-    if (!session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+    const body = await req.json()
+    const { itinerary, request: itineraryRequest } = body as {
+      itinerary: ItineraryData
+      request: ItineraryRequest
     }
 
-    const body = await req.json()
-    const itinerary: ItineraryData | undefined = body?.itinerary
-    const request: ItineraryRequest | undefined = body?.request
-
-    if (!itinerary || !request) {
+    if (!itinerary || !itineraryRequest) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Missing itinerary or request data' },
         { status: 400 }
       )
     }
 
-    if (!request.location || !request.duration || !request.budget || !request.purpose || !request.companions) {
-      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
-    }
+    const html = buildItineraryHTML(itinerary, itineraryRequest)
 
-    const buffer = await pdf(<ItineraryPdf itinerary={itinerary} request={request} />).toBuffer()
-
-    return new NextResponse(buffer, {
+    // Return HTML as a downloadable file the client can print-to-PDF
+    // or we return it for the client-side to handle
+    return new NextResponse(html, {
       status: 200,
       headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="itinerary-${String(request.location).replace(/\s+/g, '-')}.pdf"`,
-        'Cache-Control': 'no-store',
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Disposition': `attachment; filename="itinerary-${itineraryRequest.location.replace(/[^a-zA-Z0-9]/g, '-')}.html"`,
       },
     })
   } catch (error) {

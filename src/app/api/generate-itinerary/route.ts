@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     const body: ItineraryRequest = await req.json()
 
-    // Validate input
+    // Validate required input
     if (!body.location || !body.duration || !body.budget || !body.purpose || !body.companions) {
       return NextResponse.json(
         { error: 'Missing required fields' },
@@ -25,7 +25,12 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Generate itinerary using Claude
+    // Defaults for new optional fields
+    if (!body.groupSize) body.groupSize = 1
+    if (!body.tripType) body.tripType = body.companions || 'Solo'
+    if (!body.cityPreference) body.cityPreference = ''
+
+    // Generate itinerary using Groq
     const itinerary = await generateItinerary(body)
 
     return NextResponse.json({ itinerary })

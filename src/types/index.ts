@@ -39,6 +39,9 @@ export interface ItineraryRequest {
   budget: number;
   purpose: string;
   companions: string;
+  groupSize: number;
+  tripType: string;
+  cityPreference: string;
 }
 
 export interface Destination {

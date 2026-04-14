@@ -6,13 +6,20 @@ const groq = new Groq({
 })
 
 export async function generateItinerary(request: ItineraryRequest): Promise<ItineraryData> {
+  const cityPrefLine = request.cityPreference
+    ? `- Preferred City/Area within the destination: ${request.cityPreference}`
+    : ''
+
   const prompt = `Generate a detailed ${request.duration}-day travel itinerary for ${request.location}.
 
 Travel Parameters:
 - Total Budget: ₹${request.budget.toLocaleString()}
 - Trip Purpose: ${request.purpose}
+- Trip Type: ${request.tripType}
+- Number of Travelers: ${request.groupSize}
 - Traveling With: ${request.companions}
 - Duration: ${request.duration} days
+${cityPrefLine}
 
 Please create a comprehensive itinerary with the following structure:
 
@@ -29,6 +36,15 @@ Please create a comprehensive itinerary with the following structure:
 4. 3-5 practical travel tips specific to this destination
 5. Accommodation recommendation (mid-range hotel with price per night)
 6. Transportation suggestion within the destination
+
+IMPORTANT NOTES:
+- The itinerary should be tailored for a ${request.tripType} trip with ${request.groupSize} traveler(s).
+- If traveling with Family, include family-friendly activities and kid-safe options.
+- If traveling with Friends, include social experiences, nightlife and group activities.
+- If traveling with Loved Ones, include romantic spots, couple-friendly experiences.
+- If traveling with Colleagues, include team-building activities and professional dining.
+- Costs should be calculated for ${request.groupSize} people total.
+${request.cityPreference ? `- Focus activities around ${request.cityPreference} area when possible.` : ''}
 
 IMPORTANT: Return ONLY a valid JSON object with this exact structure (no markdown, no extra text):
 
@@ -73,7 +89,7 @@ Make the itinerary realistic, engaging, and well-balanced. Ensure total costs al
           content: prompt
         }
       ],
-      model: 'llama-3.3-70b-versatile', // Fast and high quality
+      model: 'llama-3.3-70b-versatile',
       temperature: 0.7,
       max_tokens: 4000,
     })

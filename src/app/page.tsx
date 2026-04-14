@@ -73,15 +73,16 @@ export default function HomePage() {
         throw new Error('Failed to generate PDF')
       }
 
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `itinerary-${currentRequest.location.replace(/\s+/g, '-')}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      const html = await response.text()
+      const printWindow = window.open('', '_blank')
+      if (printWindow) {
+        printWindow.document.write(html)
+        printWindow.document.close()
+        // Small delay to ensure content renders before print dialog
+        setTimeout(() => {
+          printWindow.print()
+        }, 500)
+      }
     } catch (error) {
       console.error('Error:', error)
       alert('Failed to download PDF. Please try again.')
